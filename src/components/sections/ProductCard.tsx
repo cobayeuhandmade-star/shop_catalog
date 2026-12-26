@@ -30,7 +30,13 @@ export default function ProductCard({
     <div className={styles.card} onClick={onClick}>
       <div className={styles.imageWrapper}>
         {mainImage ? (
-          <img src={mainImage} alt={product.name} className={styles.productImg} />
+          <img
+            src={mainImage}
+            alt={product.name}
+            className={styles.productImg}
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <div className={styles.placeholderImage}>
             <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2" width="60" height="60">

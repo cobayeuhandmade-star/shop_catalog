@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { revalidatePath } from "next/cache";
 
 // Lấy danh sách cấu hình (hoặc 1 key cụ thể)
 export async function GET(request: Request) {
@@ -39,6 +40,8 @@ export async function POST(request: Request) {
       update: { value },
       create: { key, value },
     });
+
+    revalidatePath('/', 'layout');
 
     return NextResponse.json(setting);
   } catch (error) {

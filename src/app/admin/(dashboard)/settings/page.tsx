@@ -2,20 +2,22 @@ import { prisma } from "@/lib/prisma";
 import SettingsClient from "./SettingsClient";
 import styles from "./page.module.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Cài đặt Giao diện | Admin",
 };
 
 export default async function SettingsPage() {
-  // Lấy cấu hình About Image
-  const aboutImageSetting = await prisma.siteSetting.findUnique({
-    where: { key: "ABOUT_IMAGE" },
-  });
-
-  // Lấy danh sách ảnh Gallery
-  const galleryImages = await prisma.galleryImage.findMany({
-    orderBy: { order: "asc" },
-  });
+  // Lấy song song cấu hình About Image và danh sách ảnh Gallery
+  const [aboutImageSetting, galleryImages] = await Promise.all([
+    prisma.siteSetting.findUnique({
+      where: { key: "ABOUT_IMAGE" },
+    }),
+    prisma.galleryImage.findMany({
+      orderBy: { order: "asc" },
+    }),
+  ]);
 
   return (
     <div>

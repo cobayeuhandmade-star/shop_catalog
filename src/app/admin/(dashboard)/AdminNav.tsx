@@ -30,6 +30,7 @@ export default function AdminNav({ onNavClick }: AdminNavProps) {
         </Link>
         <Link 
           href="/admin/products" 
+          prefetch={false}
           onClick={onNavClick}
           className={`${styles.navLink} ${pathname.startsWith("/admin/products") ? styles.navLinkActive : ""}`}
         >

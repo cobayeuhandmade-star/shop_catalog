@@ -26,7 +26,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Không tìm thấy file' }, { status: 400 });
     }
 
-    if (!file.type.startsWith('image/')) {
+    const isImageFile =
+      file.type.startsWith('image/') ||
+      /\.(jpe?g|png|webp|gif|avif|heic|heif|bmp)$/i.test(file.name);
+
+    if (!isImageFile) {
       return NextResponse.json({ error: 'File phải là hình ảnh' }, { status: 400 });
     }
 

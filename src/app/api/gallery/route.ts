@@ -23,19 +23,50 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { url, title } = await request.json();
+    const body = await request.json();
+
+    if (Array.isArray(body?.items)) {
+      const validItems = body.items.filter(
+        (item: { url?: unknown }) => typeof item?.url === "string" && item.url.trim().length > 0
+      );
+      if (validItems.length === 0) {
+        return NextResponse.json({ error: "Thiếu URL ảnh" }, { status: 400 });
+      }
+
+      const lastImage = await prisma.galleryImage.findFirst({
+        orderBy: { order: "desc" },
+        select: { order: true },
+      });
+      const startOrder = (lastImage?.order ?? -1) + 1;
+
+      const images = await prisma.galleryImage.createManyAndReturn({
+        data: validItems.map((item: { url: string; title?: string }, idx: number) => ({
+          url: item.url.trim(),
+          title: item.title || "Hình ảnh thực tế",
+          order: startOrder + idx,
+        })),
+      });
+
+      revalidatePath('/', 'layout');
+      return NextResponse.json(images, { status: 201 });
+    }
+
+    const { url, title } = body;
 
     if (!url) {
       return NextResponse.json({ error: "Thiếu URL ảnh" }, { status: 400 });
     }
 
     // Đẩy ảnh mới vào cuối danh sách
-    const count = await prisma.galleryImage.count();
+    const lastImage = await prisma.galleryImage.findFirst({
+      orderBy: { order: "desc" },
+      select: { order: true },
+    });
     const image = await prisma.galleryImage.create({
       data: {
         url,
         title,
-        order: count,
+        order: (lastImage?.order ?? -1) + 1,
       },
     });
 

@@ -7,7 +7,6 @@ import "../styles/components.css";
 
 const interTight = Inter_Tight({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-family", // Ghi đè vào biến CSS của mình
   display: "swap",
 });

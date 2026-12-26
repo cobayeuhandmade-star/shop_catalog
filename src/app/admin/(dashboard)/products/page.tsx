@@ -3,12 +3,22 @@ import Link from "next/link";
 import styles from "./page.module.css";
 import DeleteProductBtn from "./DeleteProductBtn";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Quản lý sản phẩm | Admin",
 };
 
 export default async function ProductsPage() {
   const products = await prisma.product.findMany({
+    select: {
+      id: true,
+      name: true,
+      category: true,
+      subCategory: true,
+      price: true,
+      isActive: true,
+    },
     orderBy: { createdAt: "desc" },
   });
 
@@ -61,7 +71,7 @@ export default async function ProductsPage() {
                 </td>
                 <td>
                   <div className={styles.actions}>
-                    <Link href={`/admin/products/${product.id}/edit`} className={styles.editBtn}>
+                    <Link href={`/admin/products/${product.id}/edit`} prefetch={false} className={styles.editBtn}>
                       Sửa
                     </Link>
                     <DeleteProductBtn id={product.id} productName={product.name} />

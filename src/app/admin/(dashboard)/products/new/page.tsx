@@ -9,7 +9,7 @@ export default function NewProductPage() {
   return (
     <div>
       <div style={{ marginBottom: "var(--space-xl)" }}>
-        <Link href="/admin/products" className="text-muted" style={{ textDecoration: "none", fontSize: "var(--font-size-sm)", display: "inline-block", marginBottom: "var(--space-md)" }}>
+        <Link href="/admin/products" prefetch={false} className="text-muted" style={{ textDecoration: "none", fontSize: "var(--font-size-sm)", display: "inline-block", marginBottom: "var(--space-md)" }}>
           &larr; Quay lại danh sách
         </Link>
         <h1 className="text-heading-2 text-primary">Thêm sản phẩm mới</h1>

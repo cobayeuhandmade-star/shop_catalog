@@ -48,6 +48,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Thiếu thông tin bắt buộc' }, { status: 400 });
     }
 
+    const normalizedImages = Array.isArray(images)
+      ? images
+          .filter((img: { url?: unknown }) => typeof img?.url === 'string' && img.url.trim().length > 0)
+          .map((img: { url: string; isMain?: boolean; order?: number }, index: number) => ({
+            url: img.url.trim(),
+            isMain: Boolean(img.isMain),
+            order: typeof img.order === 'number' ? img.order : index,
+          }))
+      : [];
+
+    if (normalizedImages.length > 0 && !normalizedImages.some((img) => img.isMain)) {
+      normalizedImages[0].isMain = true;
+    }
+
     const product = await prisma.product.create({
       data: {
         name,
@@ -59,13 +73,11 @@ export async function POST(request: Request) {
         description: description || null,
         isActive: isActive !== undefined ? isActive : true,
         isFeatured: isFeatured !== undefined ? isFeatured : false,
-        ...(images && images.length > 0 && {
+        ...(normalizedImages.length > 0 && {
           images: {
-            create: images.map((img: any) => ({
-              url: img.url,
-              isMain: img.isMain || false,
-              order: img.order || 0,
-            })),
+            createMany: {
+              data: normalizedImages,
+            },
           },
         }),
       },

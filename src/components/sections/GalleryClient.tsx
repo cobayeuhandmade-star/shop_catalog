@@ -66,6 +66,8 @@ export default function GalleryClient({ galleryItems }: GalleryClientProps) {
               src={item.url} 
               alt={item.title || "Gallery Image"} 
               className={styles.galleryImage} 
+              loading="lazy"
+              decoding="async"
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
             <div className={styles.overlay}>

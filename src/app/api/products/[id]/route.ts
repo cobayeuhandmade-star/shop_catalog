@@ -50,38 +50,93 @@ export async function PUT(
     if (isNaN(id)) return NextResponse.json({ error: 'ID không hợp lệ' }, { status: 400 });
 
     const body = await request.json();
-    const { name, price, category, subCategory, material, size, description, isActive, isFeatured, images } = body;
+    const {
+      name,
+      price,
+      category,
+      subCategory,
+      material,
+      size,
+      description,
+      isActive,
+      isFeatured,
+      images,
+      imagesChanged,
+    } = body;
 
-    const updatedProduct = await prisma.product.update({
-      where: { id },
-      data: {
-        ...(name && { name }),
-        ...(price !== undefined && { price }),
-        ...(category && { category }),
-        ...(subCategory !== undefined && { subCategory }),
-        ...(material !== undefined && { material }),
-        ...(size !== undefined && { size }),
-        ...(description !== undefined && { description }),
-        ...(isActive !== undefined && { isActive }),
-        ...(isFeatured !== undefined && { isFeatured }),
-        ...(images && {
-          images: {
-            deleteMany: {}, // Xóa hết ảnh cũ
-            create: images.map((img: any) => ({
-              url: img.url,
-              isMain: img.isMain || false,
-              order: img.order || 0,
-            })),
-          },
+    const productData = {
+      ...(name && { name }),
+      ...(price !== undefined && { price }),
+      ...(category && { category }),
+      ...(subCategory !== undefined && { subCategory: subCategory || null }),
+      ...(material !== undefined && { material: material || null }),
+      ...(size !== undefined && { size: size || null }),
+      ...(description !== undefined && { description: description || null }),
+      ...(isActive !== undefined && { isActive }),
+      ...(isFeatured !== undefined && { isFeatured }),
+    };
+
+    const shouldUpdateImages = Array.isArray(images) && imagesChanged !== false;
+
+    let responseProduct;
+    if (!shouldUpdateImages) {
+      responseProduct = await prisma.product.update({
+        where: { id },
+        data: productData,
+      });
+    } else {
+      const normalizedImages = images
+        .filter((img: { url?: unknown }) => typeof img?.url === 'string' && img.url.trim().length > 0)
+        .map((img: { url: string; isMain?: boolean; order?: number }, index: number) => ({
+          url: img.url.trim(),
+          isMain: Boolean(img.isMain),
+          order: typeof img.order === 'number' ? img.order : index,
+        }));
+
+      if (normalizedImages.length > 0 && !normalizedImages.some((img) => img.isMain)) {
+        normalizedImages[0].isMain = true;
+      }
+
+      const [updatedProduct] = await prisma.$transaction([
+        prisma.product.update({
+          where: { id },
+          data: productData,
         }),
-      },
-      include: { images: true },
-    });
+        prisma.productImage.deleteMany({
+          where: { productId: id },
+        }),
+        ...(normalizedImages.length > 0
+          ? [
+              prisma.productImage.createMany({
+                data: normalizedImages.map((img) => ({
+                  productId: id,
+                  url: img.url,
+                  isMain: img.isMain,
+                  order: img.order,
+                })),
+              }),
+            ]
+          : []),
+      ]);
+
+      responseProduct = {
+        ...updatedProduct,
+        images: normalizedImages,
+      };
+    }
 
     revalidatePath('/', 'layout'); // Xóa cache toàn trang
 
-    return NextResponse.json({ product: updatedProduct }, { status: 200 });
-  } catch (error) {
+    return NextResponse.json({ product: responseProduct }, { status: 200 });
+  } catch (error: unknown) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: string }).code === 'P2025'
+    ) {
+      return NextResponse.json({ error: 'Không tìm thấy sản phẩm' }, { status: 404 });
+    }
     console.error("Error updating product:", error);
     return NextResponse.json({ error: 'Lỗi khi cập nhật sản phẩm' }, { status: 500 });
   }

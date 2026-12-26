@@ -2,20 +2,24 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import styles from "./page.module.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Dashboard | Decor Shop",
 };
 
 export default async function DashboardPage() {
-  // Fetch thống kê
-  const totalProducts = await prisma.product.count();
-  const activeProducts = await prisma.product.count({ where: { isActive: true } });
-  const categoryCounts = await prisma.product.groupBy({
-    by: ['category'],
-    _count: {
-      category: true,
-    },
-  });
+  // Fetch song song các thống kê thay vì chờ tuần tự
+  const [totalProducts, activeProducts, categoryCounts] = await Promise.all([
+    prisma.product.count(),
+    prisma.product.count({ where: { isActive: true } }),
+    prisma.product.groupBy({
+      by: ['category'],
+      _count: {
+        category: true,
+      },
+    }),
+  ]);
 
   return (
     <div>
